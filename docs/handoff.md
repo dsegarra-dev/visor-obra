@@ -4,6 +4,78 @@
 
 Estado al cerrar cada parada. Lo último va arriba.
 
+## Paso previo del plan · Entorno de pruebas (`v2-entorno`, 27–30/11/2026)
+
+- Se hacen los pasos 1, 2, 3, 4, 6 y 7 de la spec 8.
+- **El paso 5 (cuentas y permisos) se aplaza hasta que Dirección apruebe la v2.**
+  - Hasta entonces, el entorno de pruebas solo lo usa el BIM Manager con su cuenta, que va como JP y en «Equipo» en la hoja de proyectos de pruebas.
+  - **Quedan sin verificar** CA-01, CA-02, CA-03, CA-17, CA-27, CA-28, CA-31 y CA-32, y las partes de permisos de CA-24, CA-25 y CA-39 (tabla en la spec 8, «Criterios sin verificar hasta el paso 5»).
+  - También la regla de `AGENTS.md` de probar cada función con un usuario sin permiso: la prueba se escribe, pero no se ejecuta hasta el paso 5.
+  - **La v2 no se da por terminada sin ellos.**
+- **Destino de las copias:** la carpeta de pruebas 08_DESARROLLO › VisorObra. No se usa <carpeta del visor en la unidad compartida>, porque es la de producción: contiene las carpetas del visor de los dos casos, la hoja de proyectos y COMUNICACIONES.
+- **Paso 1, copia (27–30/11/2026):** script de Apps Script en un proyecto propio, fuera de git (`.scratchpad/entorno-pruebas/copiar_carpetas.gs`).
+  - En el origen solo lee. Escribe con dos llamadas (crear carpeta y `makeCopy`), siempre sobre un destino comprobado dentro de la carpeta de pruebas.
+  - Resultado: 1540 archivos y 50 carpetas, 0 saltados, 0 errores. Una primera ejecución se canceló a los 15 s, y la segunda siguió sin duplicar nada.
+  - `comparar()` (nombre y tamaño, carpeta a carpeta): CASO-F 0 diferencias. CASO-P solo el tamaño que Drive da al libro antiguo de incidencias; se comprobó celda a celda que el contenido es igual.
+- **Paso 2, comprobación (30/11/2026):** listado de las copias con el conector de Drive y `contar_paquete.py`.
+  - Coincide con el original: CASO-F 584 láminas y 34 publicaciones válidas (regla v1), y 589 (regla v2); CASO-P 19 láminas y 57 versiones.
+  - Las únicas diferencias son 2 archivos (`archivos_en_drive` 1442 → 1444 y `crgeo_en_drive` 38 → 40). Son los 2 `.crgeo` que subió la v1 el 26/11 durante las medidas, después del listado original.
+  - Los archivos de control de la copia se emparejaron con los del original por carpeta, nombre y tamaño. Se descargó una muestra de 4 desde la copia (marca, señal «en curso», índice y manifiesto), y es igual byte a byte.
+- **Paso 3, libros (30/11/2026):** se corrigen los libros de pruebas del 24/11, no se vuelven a copiar.
+  - Comparados celda a celda con producción: CASO-F es igual; CASO-P solo difiere en una marca de lectura del 27/11 (ver más abajo).
+  - **Apuntaban a producción:** el JSON de cada comunicación guardaba `com_folder`, `ficha_id` y las capturas con IDs de producción, y lo mismo el enlace «Ficha PDF».
+    - El servidor v0.16 escribe en `com_folder` (`Código.gs:420`) y reescribe el archivo de `ficha_id` (`Código.gs:467-468`).
+    - Con esos libros, el servidor de pruebas habría sobrescrito las fichas de producción.
+  - Se cambiaron 5 celdas, solo en libros de pruebas, por los IDs de las copias: 2 en cada libro de comunicaciones y 1 en la copia del libro antiguo de incidencias de CASO-P.
+  - Verificado descargando los libros antes y después: solo cambian esas celdas, con el valor exacto, y no queda ningún ID de producción.
+  - En pruebas no hay `_copias` (las copias nocturnas de la v1); las creará el servidor de pruebas.
+- **Paso 4, hoja de proyectos de pruebas (30/11/2026):** se corrige la hoja del 24/11 (08_DESARROLLO › VisorObra), que **apuntaba a las carpetas del visor de producción**.
+  - «Proyectos»: la columna C apunta a las copias. El BIM Manager va como JP (E) y en «Equipo» (F). Se añaden «Comunidad autónoma» (G, Comunitat Valenciana) y «Municipio» (H, Oropesa del Mar) para los dos casos.
+  - «Festivos», 27 filas:
+    - los 12 días de la columna Comunitat Valenciana del BOE para 2026 (BOE-A-2025-21667) y para 2027 (BOE-A-2026-21254);
+    - los 2 festivos locales de Oropesa del Mar de 2026 (DOGV-C-2025-46326);
+    - **2027 local, pendiente**: no se ha podido leer la fuente oficial. Fuentes secundarias citan el BOP de Castellón núm. 136, de 10/11/2026.
+  - Las fechas del BOE se leyeron por la posición de cada marca en el PDF, porque el texto de la web pierde las columnas.
+  - Verificado exportando la hoja: todas las celdas coinciden con la lista del script.
+  - La spec (3.2) dice que los festivos locales no se descuentan. El BIM Manager confirma el 30/11/2026 que se mantiene: los locales y «Municipio» quedan en la hoja solo como dato, y la v2 no los usa.
+- **Paso 6, servidor de pruebas (30/11/2026):**
+  - Proyecto de Apps Script nuevo, «Visor obra - servidor PRUEBAS», con `Código_pruebas.gs`. Se genera con `.scratchpad/entorno-pruebas/servidor/parchear.py` a partir de la v0.16.
+    - No lleva la carpeta de producción por defecto, nunca mueve ni crea la carpeta central, y comprueba el entorno antes de cada petición y de cada tarea.
+    - El manifiesto es el mismo que el de producción.
+  - Lleva 11 propiedades de pruebas, más `CLIENT_ID`.
+    - `comprobarEntorno()` (30/11, 11:42 UTC): 11 OK, todo dentro de 08_DESARROLLO › VisorObra.
+  - Client ID de OAuth propio para pruebas, en el mismo proyecto de Google Cloud, con orígenes `http://localhost` y `http://localhost:8765`. El de producción no se toca.
+  - Implementación propia (`0.16-pruebas`) y tareas `procesarFichas` y `copiaDiaria` instaladas en el proyecto de pruebas.
+  - Copia local de la v1 (`.scratchpad/entorno-pruebas/web/preparar_index.py`): URL y Client ID de pruebas, sin trabajador de servicio y con «[PRUEBAS]» en el título. Se sirve en `http://localhost:8765`.
+    - Un vigilante con Playwright comprobó que todas las llamadas van al servidor de pruebas.
+  - **Muestra de comunicaciones en la copia de CASO-F**, creada con las mismas llamadas que los botones de la v1 (`.scratchpad/entorno-pruebas/playwright/muestra.js`):
+    - COM-0002 incidencia Alta con 2 capturas (En curso), COM-0003 consulta con hilo de 4 mensajes (Respondida), COM-0004 orden (Abierta), COM-0005 envío con adjunto de 9 MB en 2 trozos, COM-0006 aviso (Cerrada), COM-0007 incidencia que pasa por todos los estados (Cerrada) y COM-0008 eliminada por el JP. COM-0001 ya existía.
+    - Capturas y adjunto sintéticos, marcados como tales. El token de sesión usado se borró al terminar.
+    - Verificado en el libro y en Drive: todo dentro de COMUNICACIONES de pruebas › CASO-F; en <carpeta del visor en la unidad compartida> nada modificado desde las 11:00 UTC.
+  - **Defecto de la v1 encontrado:** COM-0008 sigue en «pendiente» de ficha para siempre. La tarea salta las eliminadas, pero no actualiza el libro. Anotado en `como-se-hace-hoy.md` (apartado 7) y como requisito en la spec 3.2, fila «Eliminar».
+  - **`quitarTareas()`**, en el servidor de pruebas: quita solo sus dos activadores y dice cuántas fichas quedan pendientes. Se ejecuta cuando no se esté probando; para volver, `instalarTareas()`.
+  - **Ejecuciones «En ejecución» de más de una hora** en el panel de Apps Script (30/11, 14:17–15:37, 1–2 s): no pueden seguir ejecutándose, porque Apps Script corta toda ejecución a los 6 min.
+    - Hipótesis: el panel no actualizó el estado de ejecuciones con la cola vacía, que terminan en 1–2 s.
+    - Se comprueba abriendo cada una (sus registros) y viendo que las siguientes terminan como «Completado». Si una retuviera el bloqueo, las siguientes fallarían con «Lock timeout».
+- **Paso 7, nada apunta a producción (30/11/2026):** dos comprobaciones independientes.
+  - **Desde dentro**, `comprobarEntorno()` en el servidor de pruebas: sube por los padres de cada ID de las propiedades y de la hoja. Todo dentro de VisorObra y fuera de las `PROHIBIDAS`.
+  - **Desde fuera**, `.scratchpad/entorno-pruebas/paso7/comprobar_fuera.py`, con listados del conector de Drive:
+    - junta los IDs de las propiedades, de la hoja de proyectos de pruebas y de los dos libros de pruebas (exportados en xlsx), y los cruza con los listados de las copias y con los de producción;
+    - 41 usos revisados: todos son de pruebas y ninguno de producción, incluidas las 7 fichas, las capturas y el adjunto de la muestra;
+    - `Código_pruebas.gs` y la copia de `index.html` no contienen ningún ID, URL ni Client ID de producción.
+  - La pestaña «Registro» de la hoja de pruebas tiene 6 IDs de producción en filas del 20/10/2026. Es historial heredado: el servidor solo añade filas y nunca las lee (`Código.gs:265`). El comprobador fallaría si apareciera uno en una fila posterior al 24/11/2026.
+- **RIESGO · reorganización de las carpetas de la unidad compartida:** el entorno de pruebas está bajo `_CEL-RAS_REORGANIZADO › 02_BIM_MANAGER › 08_DESARROLLO › VisorObra`.
+  - **Antes de activar la reorganización hay que sacarlo de ahí y actualizar `PROHIBIDAS`**, en el servidor de pruebas y en el script de copia, con las carpetas de producción que resulten.
+  - Después, se vuelve a ejecutar `comprobarEntorno()`.
+- **Escritura en producción no detectada (27/11/2026):** al medir CASO-P con la v1 a las 10:14, la v1 marcó INC-001 como leída en el libro de producción, y la ficha `INC-001.pdf` de producción se reescribió a las 10:16.
+  - Comprobado con la marca de lectura (09:14:39 UTC) y la fecha de modificación de la ficha.
+  - Hipótesis del mecanismo: el disparador de fichas, que va cada 5 min. Se comprobaría en el registro del servidor de producción.
+  - A partir de ahora, las medidas con la v1 se hacen contra el servidor de pruebas.
+- **Pendiente:**
+  - festivos locales de 2027 de Oropesa del Mar, cuando se pueda leer el BOP de Castellón;
+  - repetir la medida de plano de CASO-P con M19, ahora contra el servidor de pruebas;
+  - la v1 nombra cada `.crgeo` con el ID y la fecha del IFC (`Código.gs:747`), así que en las copias volverá a procesar los IFC la primera vez que se abra el modelo.
+
 ## Spec aprobada (`v2-spec`, 27/11/2026)
 
 - El BIM Manager aprueba `CR_ESP_VisorObra_PO_v2.0.md`. Sin etiqueta de borrador y con `[REVISADO POR: BIM Manager, 2026-11-27]`.

@@ -190,6 +190,11 @@ No se han leído `lib/` (lector IFC, pdf-lib) ni `manifest.webmanifest`.
    - una carpeta por año y, dentro, una por comunicación (`número_asunto`) con su ficha PDF y sus adjuntos;
    - `_adjuntos_entrada`, `_capturas` y `_copias`.
 3. La ficha PDF de cada comunicación se genera en segundo plano, con una tarea cada 5 min (`Código.gs:485`).
+   - **Defecto:** una comunicación eliminada antes de tener ficha se queda en «pendiente» en la columna «Ficha PDF» del libro para siempre.
+     - La tarea la salta (`Código.gs:498`, `if (it && !it.deleted)`) y la quita de la cola, pero no toca el libro.
+     - Al eliminar, el libro solo cambia el estado a «Eliminada» (`Código.gs:407`). El «pendiente» lo escribe `Código.gs:390` cuando no hay ficha.
+     - Visto en el entorno de pruebas el 30/11/2026: COM-0008, eliminada nada más crearla, seguía en «pendiente» más de 2 h después, mientras COM-0005 a COM-0007 ya tenían ficha.
+     - Requisito de la v2: spec 3.2, fila «Eliminar».
 4. Copia diaria a las 23 h del libro de cada proyecto, en Excel y PDF. Se conservan los 180 archivos más recientes (`Código.gs:513`).
 5. Los textos del hilo que empiezan por `=`, `+`, `@` o `-` se guardan como texto para que la hoja no los ejecute como fórmula (`Código.gs:402`).
 6. Las escrituras usan un bloqueo para que dos personas a la vez no se pisen (`Código.gs:822`).

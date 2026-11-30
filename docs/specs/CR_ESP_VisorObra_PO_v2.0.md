@@ -5,7 +5,7 @@
 | Documento | Especificación funcional del visor de obra CEL-RAS, versión 2 |
 | Fase | PO (Proyecto en fase de Obra) |
 | Responsable | BIM Manager |
-| Estado | Cerrada en la parada 7 (27/11/2026) con [docs/entrevista.md](../entrevista.md) y las medidas de `casos/`. Revisada el 27/11/2026 con los puntos ROJO y NARANJA del abogado del diablo (parada 8). **Aprobada** por el BIM Manager el 27/11/2026 |
+| Estado | Cerrada en la parada 7 (27/11/2026) con [docs/entrevista.md](../entrevista.md) y las medidas de `casos/`. Revisada el 27/11/2026 con los puntos ROJO y NARANJA del abogado del diablo (parada 8). **Aprobada** por el BIM Manager el 27/11/2026. El mismo día, a petición suya, se aplazó el paso 5 del paso previo (apartado 8) y se marcaron los criterios de permisos que quedan sin verificar hasta entonces |
 | Revisión | [REVISADO POR: BIM Manager, 2026-11-27] |
 
 ## TL;DR
@@ -138,7 +138,7 @@ Un enlace público («cualquiera con el enlace») no da acceso.
 | Días laborables | De lunes a viernes, sin los festivos nacionales ni los de la comunidad autónoma del proyecto. Los festivos locales no se descuentan |
 | Festivos | Pestaña «Festivos» de la hoja de proyectos, que el BIM Manager mantiene una vez al año. Columna nueva «Comunidad autónoma» en «Proyectos» |
 | Devolver | DF y JP pueden devolver una respuesta: de «Respondida» a «Abierta», con comentario obligatorio en el hilo. El plazo vuelve a contar desde ese momento |
-| Eliminar | Solo el JP, con motivo obligatorio. Queda en el registro y en el libro como «Eliminada». La DF puede cerrarlas, pero no eliminarlas |
+| Eliminar | Solo el JP, con motivo obligatorio. Queda en el registro y en el libro como «Eliminada». La DF puede cerrarlas, pero no eliminarlas. Una eliminada nunca se queda en «pendiente» de ficha: si ya tenía ficha, se conserva el enlace; si no, la columna de la ficha dice «No se genera (eliminada)». Defecto de la v1, visto el 30/11/2026 (`como-se-hace-hoy.md`, apartado 7) |
 | Sin situar | Toda incidencia creada sin plano (por una propuesta de IA aceptada o, si se decide así, desde el móvil) nace «Sin situar», con la lámina como dato opcional. Sale en un filtro propio hasta que alguien del equipo le pone la nube |
 | Avisos al momento | Las órdenes y las incidencias de prioridad Alta envían un correo a sus destinatarios y a los roles a los que van dirigidas |
 | Resumen diario | Un único correo al día por persona, con todos sus proyectos, solo si tiene algo: nuevas para ella o para su rol, pendientes de respuesta y vencidas |
@@ -486,10 +486,11 @@ Antes del primer paso de la construcción, y en este orden:
 3. **Copiar los libros de comunicaciones** de los dos casos al entorno de pruebas. El de CASO-F ya existe desde el 24/11/2026; hay que comprobar que sigue igual que el de producción.
 4. **Crear la hoja de proyectos de pruebas**:
    - con filas para CASO-F y CASO-P que apunten a las copias;
-   - JP y «Equipo» con cuentas de pruebas del despacho;
+   - JP y «Equipo» con cuentas de pruebas del despacho. Hasta el paso 5, solo la cuenta del BIM Manager, como JP y en «Equipo»;
    - las columnas nuevas «Equipo» y «Comunidad autónoma» al final;
    - una pestaña «Festivos».
 5. **Dar permisos en las copias** a las cuentas de pruebas: una editora sin estar en «Equipo», una comentarista, una lectora y una sin permiso. Desactivar que los editores cambien permisos.
+   - **Aplazado** (27/11/2026) hasta que Dirección apruebe la v2. Hasta entonces, el entorno de pruebas solo lo usa el BIM Manager con su cuenta. Ver «Criterios sin verificar hasta el paso 5».
 6. **Desplegar el servidor v0.16 contra el entorno de pruebas** y crear con la v1, en la copia de CASO-F, una muestra de comunicaciones para el CA-06:
    - los 5 tipos y los 4 estados;
    - una con capturas;
@@ -497,6 +498,26 @@ Antes del primer paso de la construcción, y en este orden:
    - una eliminada;
    - una con hilo.
 7. **Comprobar** que ni el servidor de pruebas ni sus propiedades apuntan a ninguna carpeta ni libro de producción.
+
+### Criterios sin verificar hasta el paso 5
+
+Necesitan cuentas de pruebas con otro nivel de permiso. Con una sola cuenta (la del BIM Manager, JP y equipo) no se pueden comprobar. **La v2 no se da por terminada sin ellos**: se quedan marcados como «sin verificar», no como cumplidos.
+
+| Criterio | Qué queda sin verificar |
+|---|---|
+| CA-01 | Todo: usuario sin permiso |
+| CA-02 | Todo: agente que intenta eliminar un plano |
+| CA-03 | Todo: lo que ven los demás usuarios |
+| CA-17 | Todo: agente que intenta validar una propuesta |
+| CA-27 | Todo: DF que no es JP |
+| CA-28 | Todo: rol asignado a otra cuenta, y cuenta que no es JP |
+| CA-31 | Todo: editor sin «Equipo» y configuración de permisos de la carpeta |
+| CA-32 | Todo: cuenta que pierde el permiso |
+| CA-24 | La parte del enlace abierto con una cuenta sin permiso |
+| CA-25 | La parte de que un agente no ve el botón |
+| CA-39 | La parte de que un agente no puede subir archivos procesados |
+
+- También queda pendiente la regla de `AGENTS.md` «cada función nueva se prueba también con un usuario sin permiso». Hasta el paso 5, cada función lleva escrita su prueba sin permiso, sin ejecutar.
 
 ### Datos y comprobaciones pendientes
 
